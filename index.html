@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diamond Hunter Bot War</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💎 Diamond Hunter Bot War</h1>
+        </header>
+
+        <div class="bot-selection">
+            <div class="bot-panel">
+                <h2>Bot 1</h2>
+                <input type="file" id="bot1-file" accept=".js" />
+                <div class="bot-status" id="bot1-status">No bot loaded</div>
+                <div class="bot-name" id="bot1-name">-</div>
+            </div>
+            <div class="bot-panel">
+                <h2>Bot 2</h2>
+                <input type="file" id="bot2-file" accept=".js" />
+                <div class="bot-status" id="bot2-status">No bot loaded</div>
+                <div class="bot-name" id="bot2-name">-</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="play-btn" disabled>Play</button>
+            <button id="reset-btn">Reset</button>
+            <div class="replay-controls" id="replay-controls" style="display: none;">
+                <button id="replay-prev">⏮ Prev</button>
+                <button id="replay-play">▶ Play</button>
+                <button id="replay-pause">⏸ Pause</button>
+                <button id="replay-next">⏭ Next</button>
+                <input type="range" id="replay-speed" min="1" max="10" value="5">
+                <span>Speed: <span id="speed-value">5</span>x</span>
+            </div>
+        </div>
+
+        <div class="game-info">
+            <div class="score">
+                <span id="score-label1">Bot 1: <span id="score1">0</span></span>
+                <span id="score-label2">Bot 2: <span id="score2">0</span></span>
+            </div>
+            <div class="turn-info" id="turn-info">Not started</div>
+            <div class="game-status" id="game-status">Ready</div>
+        </div>
+
+        <div id="game-canvas"></div>
+    </div>
+
+    <!-- Core Game Files -->
+    <script src="js/utils/CloneUtils.js"></script>
+    <script src="js/utils/ValidationUtils.js"></script>
+    <script src="js/bot/IBot.js"></script>
+    <script src="js/bot/BotLoader.js"></script>
+    <script src="js/bot/BotExecutor.js"></script>
+    <script src="js/game/GameState.js"></script>
+    <script src="js/game/GameRules.js"></script>
+    <script src="js/game/GameEngine.js"></script>
+    <script src="js/ui/Renderer.js"></script>
+    <script src="js/ui/ReplayController.js"></script>
+    <script src="js/ui/UIController.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
+

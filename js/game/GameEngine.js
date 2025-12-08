@@ -220,6 +220,58 @@ class GameEngine {
     }
 
     /**
+     * Run full game simulation without graphics (no delays, no UI updates)
+     * @returns {Promise<Object>} - Final game result
+     */
+    async runFullGameNoGraphics() {
+        this.initializeGame();
+
+        // Temporarily disable callbacks to avoid UI updates
+        const originalOnStateChange = this.onStateChange;
+        const originalOnGameOver = this.onGameOver;
+        this.onStateChange = null;
+        this.onGameOver = null;
+
+        let turnCount = 0;
+        const maxTurns = 500; // Safety limit
+
+        while (!this.gameState.isGameOver && turnCount < maxTurns) {
+            const result = await this.runTurn();
+            
+            if (result.error) {
+                // Restore callbacks
+                this.onStateChange = originalOnStateChange;
+                this.onGameOver = originalOnGameOver;
+                return { error: result.error };
+            }
+
+            turnCount++;
+
+            if (result.gameOver) {
+                break;
+            }
+        }
+
+        if (turnCount >= maxTurns) {
+            console.warn('Game reached max turns limit');
+        }
+
+        // Restore callbacks
+        this.onStateChange = originalOnStateChange;
+        this.onGameOver = originalOnGameOver;
+
+        return {
+            winner: this.gameState.winner,
+            reason: this.gameState.gameOverReason,
+            player1Score: this.gameState.player1.score,
+            player2Score: this.gameState.player2.score,
+            turnCount,
+            timeoutPlayer: this.gameState.gameOverReason === 'timeout' ? 
+                (this.gameState.winner === 1 ? 2 : 1) : null
+        };
+    }
+
+    /**
      * Get current game state (cloned)
      * @returns {Object} - Cloned game state
      */

@@ -64,14 +64,13 @@ class Renderer {
             p5.line(this.padding, pos, this.padding + 11 * this.cellSize, pos);
         }
 
-        // Draw diamonds
+        // Draw diamonds with blue color and glow effect
         const diamonds = this.gameState.getDiamondPositions();
-        p5.fill(78, 201, 176); // VS Code cyan/teal accent
         p5.noStroke();
         for (const diamond of diamonds) {
             const x = this.padding + diamond.x * this.cellSize + this.cellSize / 2;
             const y = this.padding + diamond.y * this.cellSize + this.cellSize / 2;
-            this.drawDiamond(p5, x, y, this.cellSize * 0.3);
+            this.drawDiamondWithGlow(p5, x, y, this.cellSize * 0.2);
         }
 
         // Draw players
@@ -110,6 +109,44 @@ class Renderer {
         p5.stroke(78, 201, 176); // VS Code cyan accent
         p5.strokeWeight(3);
         p5.rect(currentX + 2, currentY + 2, this.cellSize - 4, this.cellSize - 4);
+    }
+
+    /**
+     * Draw a diamond shape with glow effect
+     * @param {p5} p5 - p5 instance
+     * @param {number} x - Center x
+     * @param {number} y - Center y
+     * @param {number} size - Size
+     */
+    drawDiamondWithGlow(p5, x, y, size) {
+        // Enable shadow for glow effect
+        p5.drawingContext.shadowBlur = 15;
+        p5.drawingContext.shadowColor = 'rgba(0, 122, 204, 0.8)';
+        
+        // Draw multiple layers for stronger glow effect (reduced size to fit in cell)
+        for (let i = 3; i >= 0; i--) {
+            const glowSize = size + i * 1.5;
+            const alpha = 0.15 + (i * 0.2);
+            p5.fill(0, 122, 204, alpha * 255);
+            p5.beginShape();
+            p5.vertex(x, y - glowSize);
+            p5.vertex(x + glowSize, y);
+            p5.vertex(x, y + glowSize);
+            p5.vertex(x - glowSize, y);
+            p5.endShape(p5.CLOSE);
+        }
+        
+        // Draw main diamond
+        p5.fill(0, 122, 204); // VS Code blue - matching theme
+        p5.beginShape();
+        p5.vertex(x, y - size);
+        p5.vertex(x + size, y);
+        p5.vertex(x, y + size);
+        p5.vertex(x - size, y);
+        p5.endShape(p5.CLOSE);
+        
+        // Reset shadow
+        p5.drawingContext.shadowBlur = 0;
     }
 
     /**

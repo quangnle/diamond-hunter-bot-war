@@ -32,6 +32,12 @@ class UIController {
         // Control buttons
         this.playBtn = document.getElementById('play-btn');
         this.resetBtn = document.getElementById('reset-btn');
+        this.simulateBtn = document.getElementById('simulate-btn');
+        
+        // Modal elements
+        this.statsModal = document.getElementById('stats-modal');
+        this.modalClose = document.getElementById('modal-close');
+        this.statsContent = document.getElementById('stats-content');
         
         // Replay controls
         this.replayControls = document.getElementById('replay-controls');
@@ -69,6 +75,22 @@ class UIController {
 
         this.resetBtn.addEventListener('click', () => {
             this.resetGame();
+        });
+
+        this.simulateBtn.addEventListener('click', () => {
+            this.simulate100Games();
+        });
+
+        // Modal close
+        this.modalClose.addEventListener('click', () => {
+            this.closeStatsModal();
+        });
+
+        // Close modal when clicking outside
+        this.statsModal.addEventListener('click', (e) => {
+            if (e.target === this.statsModal) {
+                this.closeStatsModal();
+            }
         });
 
         // Replay controls
@@ -146,9 +168,10 @@ class UIController {
             // Update score labels with bot names
             this.updateScoreLabels();
 
-            // Enable play button if both bots are loaded
+            // Enable play and simulate buttons if both bots are loaded
             if (this.bot1 && this.bot2) {
                 this.playBtn.disabled = false;
+                this.simulateBtn.disabled = false;
             }
 
         } catch (error) {
@@ -316,6 +339,230 @@ class UIController {
      */
     handleGameOver(gameState) {
         this.updateUI(gameState);
+    }
+
+    /**
+     * Simulate 100 games without graphics
+     */
+    async simulate100Games() {
+        if (!this.bot1 || !this.bot2) {
+            alert('Please load both bots before simulating!');
+            return;
+        }
+
+        if (this.isGameRunning) {
+            return;
+        }
+
+        // Disable button and show loading
+        this.simulateBtn.disabled = true;
+        this.showStatsModal();
+        this.statsContent.innerHTML = '<div class="loading-text">Running simulation... Please wait...</div>';
+
+        // Set bots
+        this.gameEngine.setBots(this.bot1, this.bot2);
+
+        const stats = {
+            bot1Wins: 0,
+            bot2Wins: 0,
+            draws: 0,
+            bot1TotalScore: 0,
+            bot2TotalScore: 0,
+            totalTurns: 0,
+            reasons: {
+                elimination: { bot1: 0, bot2: 0 },
+                no_diamonds: { bot1: 0, bot2: 0 },
+                max_turns: { bot1: 0, bot2: 0 },
+                timeout: { bot1: 0, bot2: 0 }
+            },
+            avgTurns: 0
+        };
+
+        const bot1Name = this.getUniqueBotName(this.bot1.name || 'Unnamed Bot', 1);
+        const bot2Name = this.getUniqueBotName(this.bot2.name || 'Unnamed Bot', 2);
+
+        // Run 100 games
+        for (let i = 0; i < 100; i++) {
+            const result = await this.gameEngine.runFullGameNoGraphics();
+            
+            if (result.error) {
+                this.statsContent.innerHTML = `<div class="loading-text" style="color: #d19a66;">Error in game ${i + 1}: ${result.error}</div>`;
+                this.simulateBtn.disabled = false;
+                return;
+            }
+
+            // Update statistics
+            if (result.winner === 1) {
+                stats.bot1Wins++;
+                stats.reasons[result.reason] = stats.reasons[result.reason] || {};
+                stats.reasons[result.reason].bot1 = (stats.reasons[result.reason].bot1 || 0) + 1;
+            } else if (result.winner === 2) {
+                stats.bot2Wins++;
+                stats.reasons[result.reason] = stats.reasons[result.reason] || {};
+                stats.reasons[result.reason].bot2 = (stats.reasons[result.reason].bot2 || 0) + 1;
+            } else {
+                stats.draws++;
+            }
+
+            stats.bot1TotalScore += result.player1Score || 0;
+            stats.bot2TotalScore += result.player2Score || 0;
+            stats.totalTurns += result.turnCount || 0;
+
+            // Update progress
+            if ((i + 1) % 10 === 0) {
+                this.statsContent.innerHTML = `<div class="loading-text">Running simulation... ${i + 1}/100 games completed</div>`;
+            }
+        }
+
+        stats.avgTurns = Math.round(stats.totalTurns / 100);
+
+        // Display statistics
+        this.displayStatistics(stats, bot1Name, bot2Name);
+        this.simulateBtn.disabled = false;
+    }
+
+    /**
+     * Display statistics in modal
+     * @param {Object} stats - Statistics object
+     * @param {string} bot1Name - Bot 1 name
+     * @param {string} bot2Name - Bot 2 name
+     */
+    displayStatistics(stats, bot1Name, bot2Name) {
+        const bot1WinRate = stats.bot1Wins;
+        const bot2WinRate = stats.bot2Wins;
+        const drawRate = stats.draws;
+
+        let html = `
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>${bot1Name}</h3>
+                    <div class="stat-item">
+                        <span class="label">Wins:</span>
+                        <span class="value win">${stats.bot1Wins}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Losses:</span>
+                        <span class="value loss">${stats.bot2Wins}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Draws:</span>
+                        <span class="value draw">${stats.draws}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Win Rate:</span>
+                        <span class="value win">${bot1WinRate}%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Total Score:</span>
+                        <span class="value">${stats.bot1TotalScore}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Avg Score:</span>
+                        <span class="value">${(stats.bot1TotalScore / 100).toFixed(2)}</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <h3>${bot2Name}</h3>
+                    <div class="stat-item">
+                        <span class="label">Wins:</span>
+                        <span class="value win">${stats.bot2Wins}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Losses:</span>
+                        <span class="value loss">${stats.bot1Wins}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Draws:</span>
+                        <span class="value draw">${stats.draws}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Win Rate:</span>
+                        <span class="value win">${bot2WinRate}%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Total Score:</span>
+                        <span class="value">${stats.bot2TotalScore}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="label">Avg Score:</span>
+                        <span class="value">${(stats.bot2TotalScore / 100).toFixed(2)}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="win-rate-bar">
+                <div class="win-rate-segment bot1" style="width: ${bot1WinRate}%">
+                    ${bot1WinRate > 5 ? bot1WinRate + '%' : ''}
+                </div>
+                <div class="win-rate-segment draw" style="width: ${drawRate}%">
+                    ${drawRate > 5 ? drawRate + '%' : ''}
+                </div>
+                <div class="win-rate-segment bot2" style="width: ${bot2WinRate}%">
+                    ${bot2WinRate > 5 ? bot2WinRate + '%' : ''}
+                </div>
+            </div>
+            <div class="stats-summary">
+                <h3>Game Details</h3>
+                <div class="stat-item">
+                    <span class="label">Average Turns per Game:</span>
+                    <span class="value">${stats.avgTurns}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Total Games:</span>
+                    <span class="value">100</span>
+                </div>
+            </div>
+            <div class="stats-summary" style="margin-top: 15px;">
+                <h3>Win Reasons</h3>
+                <div class="stat-item">
+                    <span class="label">Elimination (${bot1Name}):</span>
+                    <span class="value">${stats.reasons.elimination.bot1 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Elimination (${bot2Name}):</span>
+                    <span class="value">${stats.reasons.elimination.bot2 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">No Diamonds (${bot1Name}):</span>
+                    <span class="value">${stats.reasons.no_diamonds.bot1 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">No Diamonds (${bot2Name}):</span>
+                    <span class="value">${stats.reasons.no_diamonds.bot2 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Max Turns (${bot1Name}):</span>
+                    <span class="value">${stats.reasons.max_turns.bot1 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Max Turns (${bot2Name}):</span>
+                    <span class="value">${stats.reasons.max_turns.bot2 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Timeout (${bot1Name}):</span>
+                    <span class="value">${stats.reasons.timeout.bot1 || 0}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Timeout (${bot2Name}):</span>
+                    <span class="value">${stats.reasons.timeout.bot2 || 0}</span>
+                </div>
+            </div>
+        `;
+
+        this.statsContent.innerHTML = html;
+    }
+
+    /**
+     * Show statistics modal
+     */
+    showStatsModal() {
+        this.statsModal.classList.add('show');
+    }
+
+    /**
+     * Close statistics modal
+     */
+    closeStatsModal() {
+        this.statsModal.classList.remove('show');
     }
 }
 
